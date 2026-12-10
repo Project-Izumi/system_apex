@@ -48,6 +48,7 @@ python_library_host {
 
 python_binary_host {
     name: "apexer",
+    data: ["mke2fs.conf"],
     srcs: [
         "apexer.py",
     ],

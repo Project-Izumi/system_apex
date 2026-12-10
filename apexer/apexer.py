@@ -23,6 +23,7 @@ import apex_build_info_pb2
 import argparse
 import hashlib
 import os
+import pkgutil
 import re
 import shlex
 import shutil
@@ -499,7 +500,13 @@ def CreateApex(args, work_dir):
     cmd.extend(['-E', 'hash_seed=' + uu])
     cmd.append(img_file)
     cmd.append(str(size_in_mb) + 'M')
-    RunCommand(cmd, args.verbose, {'E2FSPROGS_FAKE_TIME': '1'})
+    # Use Android's filesystem feature set, not the build host's /etc defaults.
+    # New host features (for example orphan_file) are unsupported by this tool.
+    fs_config = os.path.join(work_dir, 'mke2fs.conf')
+    with open(fs_config, 'wb') as config_file:
+      config_file.write(pkgutil.get_data('apex_manifest', 'mke2fs.conf'))
+    RunCommand(cmd, args.verbose, {'E2FSPROGS_FAKE_TIME': '1',
+                                  'MKE2FS_CONFIG': fs_config})
 
     # Compile the file context into the binary form
     compiled_file_contexts = os.path.join(work_dir, 'file_contexts.bin')
